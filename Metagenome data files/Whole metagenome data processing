@@ -6,34 +6,18 @@ conda activate bowtie2
 #for indexing a genome
 bowtie2-build -f genome.fa index
 
-#To get the paired reads that do not map to the host reference genome through bowtie
-for i in *_1.fastq; do bowtie2 -p 8 -x index \
- -1 $i \
- -2 ${i/_1.fastq/_2.fastq} \
- --un-conc-gz \
-   ${i%_1.fastq}_host_removed \
- > ${i%_1.fastq}_mapped_and_unmapped.sam; done
- 
- #To rename files
- for i in *.1; do echo "mv $i ${i%_host_removed.1}_R1.fastq.gz"; done
-
-
-#For aligning paired end reads for multiple fastq files using for loop
-#for i in  *_1.fastq; do  bowtie2 -p 4 -x index -1 $i -2 ${i/_1.fastq/_2.fastq}  -S ${i%_1.fastq}.sam; done
-
-#For converting sam into bam
-#for i in *.sam; do samtools view -bS $i > ${i%.sam}.bam; done
-
-#For removing unaligned reads
-#for i in *.bam; do samtools view -b -f 12 -F 256 $i > ${i%.bam}.s.bam; done
-
-#For keeping non host sequences
-#1) for i in *.s.bam; do samtools sort -n -m 5G -@ 2 $i -o ${i%.s.bam}_sorted.bam; done
-
-#2) for i in *_sorted.bam; do samtools fastq -@ 8 $i \
- # -1 ${i%_sorted.bam}_R1.fastq.gz \
- # -2 ${i%_sorted.bam}_R2.fastq.gz \
- # -0 /dev/null -s /dev/null -n; done
+#To get the paired reads that do not map to the host reference genome through bowtie2 and samtools
+for i in *_1.fastq; do
+  sample="${i%_1.fastq}"
+  bowtie2 -p 8 -x index \
+    -1 "$i" \
+    -2 "${sample}_2.fastq" \
+  | samtools view -@ 4 -b -f 12 -F 256 - \
+  | samtools fastq -@ 4 -n \
+    -1 "${sample}_host_removed_R1.fastq.gz" \
+    -2 "${sample}_host_removed_R2.fastq.gz" \
+    -0 /dev/null -s /dev/null
+done
   
 ####### (B) identification of bacterial species (Alignment based method)
 

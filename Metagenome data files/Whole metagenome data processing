@@ -4,17 +4,33 @@
 #for indexing a genome
 bowtie2-build -f genome.fa index
 
-#To get the paired reads that do not map to the host reference genome through bowtie2 and samtools
-for i in *_1.fastq; do
-  sample="${i%_1.fastq}"
-  bowtie2 -p 8 -x index \
-    -1 "$i" \
-    -2 "${sample}_2.fastq" \
-  | samtools view -@ 4 -b -f 12 -F 256 - \
-  | samtools fastq -@ 4 -n \
-    -1 "${sample}_host_removed_R1.fastq.gz" \
-    -2 "${sample}_host_removed_R2.fastq.gz" \
-    -0 /dev/null -s /dev/null
+#To get the paired/single end reads that do not map to the host reference genome through bowtie2 and samtools
+shopt -s nullglob
+
+for i in *.fastq; do
+  # Skip R2 files (handled together with R1)
+  [[ "$i" == *_2.fastq ]] && continue
+
+  if [[ "$i" == *_1.fastq ]] && [[ -f "${i%_1.fastq}_2.fastq" ]]; then
+    # Paired-end mode
+    sample="${i%_1.fastq}"
+    bowtie2 -p 8 -x index \
+      -1 "$i" \
+      -2 "${sample}_2.fastq" \
+    | samtools view -@ 4 -b -f 12 -F 256 - \
+    | samtools fastq -@ 4 -n \
+      -1 "${sample}_host_removed_R1.fastq.gz" \
+      -2 "${sample}_host_removed_R2.fastq.gz" \
+      -0 /dev/null -s /dev/null
+  else
+    # Single-end mode
+    sample="${i%.fastq}"
+    bowtie2 -p 8 -x index \
+      -U "$i" \
+    | samtools view -@ 4 -b -f 4 -F 256 - \
+    | samtools fastq -@ 4 -n \
+      -0 "${sample}_host_removed.fastq.gz" -
+  fi
 done
   
 ## (B) identification of bacterial species (Alignment based method)

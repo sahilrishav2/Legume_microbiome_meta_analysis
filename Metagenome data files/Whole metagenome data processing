@@ -1,8 +1,6 @@
 ##### Whole metagenome data processing
 ## (A) process of removing the host contaminants from the metagenome reads
 
-conda activate bowtie2
-
 #for indexing a genome
 bowtie2-build -f genome.fa index
 

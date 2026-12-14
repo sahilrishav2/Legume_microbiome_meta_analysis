@@ -5,6 +5,8 @@
 bowtie2-build -f genome.fa index
 
 #To get the paired/single end reads that do not map to the host reference genome through bowtie2 and samtools
+
+#!/usr/bin/env bash
 shopt -s nullglob
 
 for i in *.fastq; do
@@ -32,6 +34,9 @@ for i in *.fastq; do
       -0 "${sample}_host_removed.fastq.gz" -
   fi
 done
+
+echo "[$(date)] Done."
+
   
 ## (B) identification of bacterial species (Alignment based method)
 
